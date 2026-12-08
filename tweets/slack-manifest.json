@@ -1,0 +1,15 @@
+{
+  "display_information": { "name": "Marketing" },
+  "features": { "bot_user": { "display_name": "Marketing", "always_online": true } },
+  "oauth_config": {
+    "scopes": {
+      "bot": ["channels:history", "channels:join", "channels:read", "chat:write", "reactions:read", "reactions:write"]
+    }
+  },
+  "settings": {
+    "event_subscriptions": { "bot_events": ["message.channels", "reaction_added"] },
+    "interactivity": { "is_enabled": false },
+    "socket_mode_enabled": true,
+    "token_rotation_enabled": false
+  }
+}

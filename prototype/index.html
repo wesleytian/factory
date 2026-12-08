@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Factory floor prototype</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* VOICE everyday, game-like but a working control room
+   IDEA an isometric night campus: each department is a lit building, each worker a light outside it
+   PICTURE the campus itself, clickable; an org chart is the same data as a tree
+   COLOUR night ground #0c0e12, moss plate, lilac window light, warm yellow = needs you
+   TYPE IBM Plex Sans 600 + 400
+   LAYOUT campus left with the selected department beside it; review inbox below; phone stacks title, campus, panel */
+:root{color-scheme:dark;--bg:#0c0e12;--ink:#e9e7f2;--mut:#a5a4b6;--sur:#151820;--edge:#2a2e3a;--lil:#b9a8ff;--warm:#ffcf70;--coral:#ff8a7a;--idle:#6b6f7d;--mint:#6fe0a8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:20px max(4vw,16px)}
+.wrap{max-width:1240px;margin:auto}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end}
+h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:600}
+h2{font-size:20px;margin:0 0 4px;font-weight:600}
+.note{color:var(--mut);font-size:13px;margin:4px 0 0}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px;margin-left:auto}
+.stats b{font-size:24px;font-weight:600;display:block;line-height:1.1;white-space:nowrap}
+.stats span{font-size:13px;color:var(--mut)}
+.seg{display:flex;border:1px solid var(--edge);border-radius:10px;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+.seg button{padding:10px 16px;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--lil);color:#14121f;font-weight:600}
+:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+.main{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.main{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:stretch}}
+.fig{position:relative;height:clamp(320px,62vw,580px);border:1px solid var(--edge);border-radius:14px;background:radial-gradient(ellipse at 50% 75%,#1b1a26,#0c0e12 70%)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:500 13px "IBM Plex Sans",sans-serif;fill:var(--ink)}
+svg g.b{cursor:pointer}
+svg g.b:hover polygon.f,svg g.b.sel polygon.f{stroke:#fff;stroke-width:1.5}
+.org{border:1px solid var(--edge);border-radius:14px;padding:18px;text-align:center}
+.node{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;min-height:44px;border:1px solid var(--edge);border-radius:10px;background:var(--sur);text-align:left}
+.node.on{border-color:var(--lil)}
+.stub{width:1px;height:18px;background:var(--edge);margin:auto}
+.orgrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;border-top:1px solid var(--edge);padding-top:14px;text-align:left}
+.ocol{display:grid;gap:6px;align-content:start}
+.ocol .node{width:100%}
+.ocol .w{font-size:14px;border-style:dashed}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--idle)}
+.working{background:var(--lil)}.review{background:var(--warm)}.blocked{background:var(--coral)}
+.panel{border:1px solid var(--edge);border-radius:14px;background:var(--sur);padding:18px;display:flex;flex-direction:column;gap:12px}
+form{display:flex;gap:8px}
+input{flex:1;background:#0c0e12;border:1px solid #3a3f4e;border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px}
+.btn{padding:10px 14px;min-height:44px;border-radius:10px;border:1px solid #3a3f4e;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.go{background:var(--lil);color:#14121f;border-color:var(--lil);font-weight:600}
+.wk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;width:100%;text-align:left;padding:12px;border:1px solid var(--edge);border-radius:10px}
+.wk.on{border-color:var(--lil);background:#1b1d29}
+.wk small,.tag{font-size:13px;color:var(--mut)}
+.tag{border:1px solid var(--edge);border-radius:6px;padding:0 6px;margin-left:6px}
+.bar{height:6px;border-radius:3px;background:#262a36;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--lil);border-radius:3px}
+.detail{border-left:2px solid var(--lil);padding-left:14px;display:grid;gap:10px}
+.detail h3{font-size:14px;margin:0;color:var(--mut);font-weight:500}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:10px;align-items:center;font-size:14px}
+.row span:last-child{white-space:nowrap;color:var(--mut);font-variant-numeric:tabular-nums}
+.log{margin:0;padding:0;list-style:none;font-size:14px;display:grid;gap:4px}
+.log time{color:var(--mut);margin-right:8px;white-space:nowrap}
+.log .me{color:var(--warm)}
+.inbox{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.card{border:1px solid var(--edge);border-radius:14px;background:var(--sur);padding:16px;display:flex;flex-direction:column;gap:8px}
+.card p{margin:0;font-size:15px}
+.card .q{border-left:2px solid var(--edge);padding-left:10px;color:var(--mut)}
+.score{color:var(--warm);font-weight:600;white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:6px}
+.empty{color:var(--mut)}
+.big{font-size:28px;font-weight:600;line-height:1.1;white-space:nowrap}
+.up{color:var(--mint)}.down{color:var(--coral)}
+.st{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:2px 10px;font-size:14px;border-top:1px solid var(--edge);padding-top:8px}
+.st>span:first-child{color:var(--mut)}
+</style></head><body>
+<header class="band"><div class="wrap">
+ <div><h1>Factory</h1><p class="note">Prototype. Workers, tasks and numbers are examples; nothing is running yet.</p></div>
+ <div class="stats" id="stats"></div>
+ <div class="seg" role="group" aria-label="View"><button id="vCampus" aria-pressed="true">Campus</button><button id="vOrg" aria-pressed="false">Org chart</button></div>
+</div></header>
+<section class="band" style="padding-top:0"><div class="wrap main">
+ <div id="stage"><div class="fig" id="fig"><svg id="map" role="img" aria-label="Campus map of departments"></svg></div><div class="org" id="org" hidden></div></div>
+ <div class="panel" id="panel"></div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>Products that run themselves</h2><p class="note" style="margin-bottom:14px">Each product has its own AI team that collects customer requests, builds the most wanted one, ships it, watches the numbers and proposes what to do next.</p>
+ <div class="inbox" id="products"></div>
+</div></section>
+<section class="band"><div class="wrap">
+ <h2>Waiting for your review</h2><p class="note" id="mgr" style="margin-bottom:14px"></p>
+ <div class="inbox" id="inbox"></div>
+</div></section>
+<script>
+{
+const W=(name,role,kind,status,task,prog,spend,ctx,log)=>({name,role,kind,status,task,prog,spend,ctx,log});
+const DEPTS=[
+ {id:'hq',name:'HQ',c:[0,0],h:3,light:'#b9a8ff',about:'Runs the day and checks everyone else’s work.',workers:[
+  W('Chief of staff','Plans your day','AI','working','Writing tomorrow’s brief from Homebase, calendar and Ledger',60,1.42,[['Homebase: to-dos, goals, routines',18],['Calendar: next 14 days',6],['Ledger: open items',9],['Yesterday’s brief',4]],[['09:02','Read 41 open to-dos'],['09:05','Pulled calendar for the next two weeks'],['09:11','Drafting the top three priorities']]),
+  W('Manager','Reviews all work before you see it','AI','working','Reviewing 2 new submissions',40,2.10,[['Your writing style guide',12],['Review rubric',3],['Submissions in queue',21]],[['08:40','Sent a brief back to Analyst: too generic'],['08:52','Passed the spending summary to you, score 9.0'],['09:08','Reading the Writer’s three drafts']])]},
+ {id:'content',name:'Content',c:[1,0],h:2,light:'#6ecbff',about:'Posts, blog and site. Built on the LinkedIn post generator and wesleytian.com.',workers:[
+  W('Writer','Drafts posts in your voice','AI','review','LinkedIn post: three drafts ready',100,.88,[['Writing style guide',12],['Last 20 posts',15],['Notes from this week’s journal',5]],[['08:15','Picked the topic from your journal notes'],['08:31','Wrote three drafts'],['08:33','Submitted to Manager']]),
+  W('Editor','Tightens and fact-checks','AI','working','Cutting the blog draft to 800 words',55,.47,[['Blog draft v2',7],['Writing style guide',12]],[['08:50','Flagged two claims that need a source'],['09:04','Rewriting the opening']])]},
+ {id:'research',name:'Research',c:[0,1],h:2.2,light:'#6fe0a8',about:'Reads what you don’t have time to and writes it up.',workers:[
+  W('Scout','Watches the sources you follow','AI','working','Scanning this week’s papers and launches',45,.63,[['Topics and sources list',2],['Items seen so far',26]],[['07:30','Checked four sources'],['07:44','Found 3 new items, 1 worth your time'],['08:02','Writing up the strong one']]),
+  W('Analyst','Turns findings into a short brief','AI','blocked','Needs your answer: one-page brief or full write-up?',70,.95,[['Scout’s notes',8],['Last week’s brief',3],['Manager’s notes on the last brief',1]],[['08:10','Drafted the brief'],['08:40','Manager sent it back: too generic'],['08:58','Rewrote it, waiting on your answer']])]},
+ {id:'money',name:'Money',c:[2,0],h:1.8,light:'#ffcf70',about:'Spending and investments. Built on Ledger and Portfolio.',workers:[
+  W('Bookkeeper','Keeps Ledger up to date','AI','working','Importing this month’s export into Ledger',80,.52,[['Ledger rules',5],['This month’s export',31],['Budgets',1]],[['08:20','Imported 212 transactions'],['08:34','Matched all but 6'],['08:52','Spending summary passed to you']]),
+  W('Investments','Tracks private positions','AI','idle','Nothing queued',0,0,[['Portfolio positions',9]],[['Mon','Checked two pending positions']])]},
+ {id:'people',name:'People',c:[1,1],h:1.3,light:'#b9a8ff',about:'Keeping up with people. Built on the CRM and Textblast.',workers:[
+  W('Relationship keeper','Notices who you owe a message','AI','review','Five people overdue; texts drafted',100,.39,[['CRM: contacts and cadence',22],['Your texting style',6]],[['08:05','Found 5 people past their cadence'],['08:19','Drafted a text for each'],['08:21','Submitted to Manager']]),
+  W('Intro writer','Drafts forwardable intros','AI','idle','Nothing queued',0,0,[['Intro template',2]],[])]},
+ {id:'health',name:'Health',c:[0,2],h:1.9,light:'#6fe0a8',about:'Tests, numbers and routines. Built on Character Sheet.',workers:[
+  W('Health tracker','Logs results, reminds you of tests','AI','working','Logging the DEXA scan into Character Sheet',30,.21,[['Character Sheet: health tab',11],['DEXA scan PDF',14]],[['09:00','Opened the scan PDF'],['09:06','Reading body composition table']])]},
+ {id:'product',name:'Product',c:[2,1],h:1.4,light:'#6ecbff',about:'Builds your software, including this factory.',workers:[
+  W('Builder','Writes the code','AI','working','Factory v1: the part that runs each worker',20,3.80,[['Factory plan',6],['Homebase codebase',48],['Agent SDK docs',19]],[['08:00','Set up the project'],['08:45','Worker runner streams its first steps']]),
+  W('Tester','Checks what Builder ships','AI','idle','Waiting for Builder',0,0,[['Test checklist',2]],[])]},
+ {id:'marketing',name:'Marketing',c:[1,2],h:1.2,light:'#ffcf70',about:'Empty until there is a product to sell.',workers:[
+  W('Marketer','Campaigns and launches','AI','idle','No campaign yet',0,0,[],[])]},
+ {id:'team',name:'Team',c:[2,2],h:1.3,light:'#b9a8ff',about:'Hiring, and the real people you work with.',workers:[
+  W('Recruiter','Sources and screens candidates','AI','idle','No open roles',0,0,[['Hiring rubric',2]],[]),
+  W('Designer (contractor)','Example human teammate','Human','working','Logo options, due Friday',50,0,[['Brief you sent',1]],[['Tue','Sent first three sketches']])]}];
+let REVIEW=[
+ {id:4,d:'product',w:'Builder',title:'Homebase: weekly review email, ready to ship',q:'Built from a request 9 customers made. Tests pass; the Tester tried it on three sample accounts.',score:8.7,note:'Manager: safe to ship. One wording change suggested in the subject line.'},
+ {id:1,d:'content',w:'Writer',title:'LinkedIn post, three drafts',q:'Draft B opens with the story and ends on the lesson. Closest to your last five posts.',score:8.4,note:'Manager: B is the strongest. A buries the point; C sounds like an ad.'},
+ {id:2,d:'money',w:'Bookkeeper',title:'This month’s spending summary',q:'Three categories over budget, six transactions it could not match.',score:9.0,note:'Manager: numbers add up against the export. Six items need you.'},
+ {id:3,d:'people',w:'Relationship keeper',title:'Five texts to people you owe a message',q:'Short, each mentions the last thing you talked about.',score:7.9,note:'Manager: two read a little stiff; I marked them.'}];
+const PRODUCTS=[
+ {name:'Homebase',metric:['people using it weekly','212','+8%'],req:[7,'Recurring to-dos','asked for 14 times'],build:['Weekly review email',60],ship:[2,'Faster sync, dark mode fix'],idea:'Shareable goal pages, since 9 people asked how to show a friend'},
+ {name:'Character Sheet',metric:['sign-ups this week','34','+12%'],req:[4,'Import from Apple Health','asked for 6 times'],build:['Skill history chart',35],ship:[1,'New atlas map'],idea:'A weekly “level up” summary email'},
+ {name:'Preflop trainer',metric:['practice sessions a day','480','-3%'],req:[11,'Quiz mode for 3-bet ranges','asked for 22 times'],build:null,ship:[0,'Nothing this week'],idea:'Sessions dipped after the layout change; test the old layout again'},
+ {name:'Just cancel',metric:['subscriptions cancelled','96','+21%'],req:[3,'Support for gym memberships','asked for 5 times'],build:['Bank statement upload',80],ship:[3,'Three new providers'],idea:'Show people the yearly amount saved; it gets shared'}];
+let sel={d:'content',w:null},view='campus',sentBack=2;
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const dept=id=>DEPTS.find(d=>d.id===id),COL={working:'#b9a8ff',review:'#ffcf70',blocked:'#ff8a7a',idle:'#6b6f7d'};
+const LABEL={working:'Working',review:'Waiting for you',blocked:'Needs your answer',idle:'Idle'};
+const needs=d=>d.workers.filter(w=>w.status==='review'||w.status==='blocked').length;
+const now=()=>new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:false});
+
+const svg=$('map');
+const draw=()=>{
+ const Wd=svg.clientWidth,H=svg.clientHeight;if(!Wd)return;
+ const tw=Math.min((Wd-24)/20,(H-150)/10),th=tw/2,zh=tw*.9,ox=Wd/2,oy=(H-10*tw-18)/2+38;
+ const P=(x,y,z=0)=>[ox+(x-y)*tw,oy+(x+y)*th-z*zh],pt=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+ const poly=(a,fill,cls='')=>`<polygon class="${cls}" points="${pt(a)}" fill="${fill}"/>`;
+ const line=(a,b,st)=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" ${st}/>`;
+ const dn=(p,t)=>[p[0],p[1]+t];
+ let o=poly([P(0,0),P(10,0),P(10,10),P(0,10)],'#465247')
+  +poly([P(0,10),P(10,10),dn(P(10,10),18),dn(P(0,10),18)],'#3a332c')+poly([P(10,10),P(10,0),dn(P(10,0),18),dn(P(10,10),18)],'#2b2723');
+ for(const v of [3.4,6.6]){for(const [a,b] of [[P(v,.3),P(v,9.7)],[P(.3,v),P(9.7,v)]])
+  o+=line(a,b,`stroke="#2a2d36" stroke-width="${tw*.5}" stroke-linecap="round"`)+line(a,b,'stroke="#8f86c9" stroke-width="1" stroke-dasharray="4 7"');}
+ if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
+  const routes=[[P(6.6,9.6),P(6.6,3.4),P(3.4,3.4),P(3.4,1)],[P(9.6,3.4),P(3.4,3.4),P(3.4,1)],[P(.4,6.6),P(3.4,6.6),P(3.4,1)]];
+  routes.forEach((r,i)=>o+=`<circle r="${Math.max(2.5,tw*.1)}" fill="${['#ffcf70','#6ecbff','#6fe0a8'][i]}"><animateMotion dur="${7+i*2}s" begin="${i*1.5}s" repeatCount="indefinite" path="M${r.map(p=>p.map(n=>n.toFixed(1)).join(' ')).join(' L')}"/></circle>`);}
+ const cell=[.9,4.1,7.3],s=1.8,labels=[];
+ for(const d of [...DEPTS].sort((a,b)=>a.c[0]+a.c[1]-b.c[0]-b.c[1])){
+  const x=cell[d.c[0]],y=cell[d.c[1]],h=d.h,live=d.workers.some(w=>w.status!=='idle'),op=live?1:.3;
+  let g=poly([P(x,y,h),P(x+s,y,h),P(x+s,y+s,h),P(x,y+s,h)],'#8a8e9c','f')
+   +poly([P(x,y+s,h),P(x+s,y+s,h),P(x+s,y+s),P(x,y+s)],'#636778','f')+poly([P(x+s,y,h),P(x+s,y+s,h),P(x+s,y+s),P(x+s,y)],'#494c5a','f');
+  const n=Math.max(1,Math.round(h*1.4));
+  for(let k=1;k<=n;k++){const z=h*k/(n+1);for(const [a,b] of [[P(x+.2,y+s,z),P(x+s-.2,y+s,z)],[P(x+s,y+s-.2,z),P(x+s,y+.2,z)]])
+   g+=line(a,b,`stroke="${d.light}" stroke-opacity="${op*.25}" stroke-width="${tw*.3}" stroke-linecap="round"`)+line(a,b,`stroke="${d.light}" stroke-opacity="${op}" stroke-width="${Math.max(2,tw*.11)}" stroke-linecap="round"`);}
+  d.workers.forEach((w,i)=>{const p=P(x+(i+.5)*s/d.workers.length,y+s+.5);g+=`<circle cx="${p[0]}" cy="${p[1]}" r="${Math.max(3.5,tw*.15)}" fill="${COL[w.status]}" stroke="#0c0e12" stroke-width="1.5"/>`;});
+  o+=`<g class="b${sel.d===d.id?' sel':''}" data-d="${d.id}" tabindex="0" role="button" aria-label="${esc(d.name)}">${g}</g>`;
+  const c=P(x+s/2,y+s/2,h),k=needs(d),txt=d.name+(k?(Wd<520?' · '+k:' · '+k+' for you'):''),wd=txt.length*7.1+18;
+  labels.push(`<g data-d="${d.id}" style="cursor:pointer"><rect x="${c[0]-wd/2}" y="${c[1]-30}" width="${wd}" height="22" rx="11" fill="#0c0e12" fill-opacity=".9" stroke="${k?'#ffcf70':'#3a3f4e'}"/><text x="${c[0]}" y="${c[1]-14.5}" text-anchor="middle">${esc(txt)}</text></g>`);
+ }
+ svg.innerHTML=o+labels.join('');
+};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+const renderOrg=()=>{const on=(d,w)=>sel.d===d&&sel.w===w?' on':'';
+ $('org').innerHTML=`<div class="node">You</div><div class="stub"></div>
+ <button class="node${on('hq','Manager')}" data-d="hq" data-w="Manager"><i class="dot working"></i>Manager<small class="tag">reviews everything first</small></button><div class="stub"></div>
+ <div class="orgrow">${DEPTS.map(d=>`<div class="ocol"><button class="node${sel.d===d.id&&!sel.w?' on':''}" data-d="${d.id}"><b>${esc(d.name)}</b></button>
+ ${d.workers.filter(w=>w.name!=='Manager').map(w=>`<button class="node w${on(d.id,w.name)}" data-d="${d.id}" data-w="${esc(w.name)}"><i class="dot ${w.status}"></i>${esc(w.name)}</button>`).join('')}</div>`).join('')}</div>`;};
+
+const renderPanel=()=>{const d=dept(sel.d),w=d.workers.find(x=>x.name===sel.w);
+ const used=w?w.ctx.reduce((a,c)=>a+c[1],0):0;
+ $('panel').innerHTML=`<div><h2>${esc(d.name)}</h2><p class="note" style="margin:0">${esc(d.about)}</p></div>
+ <form id="cmd"><input id="cmdText" aria-label="Instruction" placeholder="Tell ${esc(w?w.name:'everyone in '+d.name)} to…"><button class="btn go">Send</button></form>
+ ${d.workers.map(x=>`<button class="wk${x===w?' on':''}" data-w="${esc(x.name)}"><i class="dot ${x.status}"></i><span><b>${esc(x.name)}</b><span class="tag">${x.kind}</span> <small>${LABEL[x.status]}</small></span>
+  <span></span><small>${esc(x.task)}</small>${x.prog&&x.status==='working'?`<span></span><span class="bar"><i style="width:${x.prog}%"></i></span>`:''}</button>
+  ${x===w?`<div class="detail"><p class="note" style="margin:0">${esc(x.role)}. Spent today: $${x.spend.toFixed(2)}</p>
+   <h3>What it has in front of it (${used}k of 200k words-worth of memory)</h3>
+   ${x.ctx.length?x.ctx.map(c=>`<div class="row"><span>${esc(c[0])}</span><span class="bar"><i style="width:${Math.min(100,c[1]*2)}%"></i></span><span>${c[1]}k</span></div>`).join(''):'<p class="empty" style="margin:0">Nothing loaded.</p>'}
+   <h3>Recent steps</h3>${x.log.length?`<ul class="log">${x.log.map(l=>`<li class="${l[2]||''}"><time>${esc(l[0])}</time>${esc(l[1])}</li>`).join('')}</ul>`:'<p class="empty" style="margin:0">No activity yet.</p>'}</div>`:''}`).join('')}`;};
+
+const renderInbox=()=>{
+ $('mgr').textContent=`The Manager reads everything first. It sent ${sentBack} items back to their authors today without involving you.`;
+ $('inbox').innerHTML=REVIEW.length?REVIEW.map(r=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(r.title)}</b><span class="score">${r.score.toFixed(1)} / 10</span></div>
+  <small class="note" style="margin:0">${esc(dept(r.d).name)} · ${esc(r.w)}</small><p class="q">${esc(r.q)}</p><p>${esc(r.note)}</p>
+  <div class="acts"><button class="btn go" data-a="ok" data-id="${r.id}">Approve</button><button class="btn" data-a="back" data-id="${r.id}">Send back</button><button class="btn" data-a="open" data-id="${r.id}">See who made it</button></div></div>`).join(''):'<p class="empty">Nothing is waiting for you.</p>';};
+
+const renderProducts=()=>{$('products').innerHTML=PRODUCTS.map((p,i)=>`<div class="card"><b>${esc(p.name)}</b>
+  <div><span class="big">${esc(p.metric[1])}</span> <span class="${p.metric[2][0]==='-'?'down':'up'}">${esc(p.metric[2])}</span><br><small class="note">${esc(p.metric[0])}</small></div>
+  <div class="st"><span>Requests</span><span>${p.req[0]} open. Top: ${esc(p.req[1])} (${esc(p.req[2])})</span></div>
+  <div class="st"><span>Building</span><span>${p.build?`${esc(p.build[0])}<span class="bar" style="display:block;margin-top:6px"><i style="width:${p.build[1]}%"></i></span>`:'Nothing. Waiting for you to pick.'}</span></div>
+  <div class="st"><span>Shipped</span><span>${p.ship[0]} this week. ${esc(p.ship[1])}</span></div>
+  <div class="st"><span>Next idea</span><span>${esc(p.idea)}</span></div>
+  <div class="acts"><button class="btn${p.build?'':' go'}" data-p="${i}" ${p.build?'disabled style="opacity:.5;cursor:default"':''}>${p.build?'Team is busy':'Build the top request'}</button></div></div>`).join('');};
+const renderStats=()=>{const all=DEPTS.flatMap(d=>d.workers),c=s=>all.filter(w=>w.status===s).length;
+ $('stats').innerHTML=[[c('working'),'working now'],[c('review')+c('blocked'),'waiting for you'],['$'+all.reduce((a,w)=>a+w.spend,0).toFixed(2),'spent today']].map(s=>`<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join('');};
+const render=()=>{$('fig').hidden=view!=='campus';$('org').hidden=view!=='org';$('vCampus').setAttribute('aria-pressed',view==='campus');$('vOrg').setAttribute('aria-pressed',view==='org');
+ draw();renderOrg();renderPanel();renderProducts();renderInbox();renderStats();};
+const pick=(d,w)=>{sel={d,w:w||null};render();};
+
+svg.addEventListener('click',e=>{const g=e.target.closest('[data-d]');if(g)pick(g.dataset.d);});
+svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest('[data-d]');if(g){e.preventDefault();pick(g.dataset.d);}}});
+$('org').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)pick(b.dataset.d,b.dataset.w);});
+$('vCampus').onclick=()=>{view='campus';render();};$('vOrg').onclick=()=>{view='org';render();};
+$('panel').addEventListener('click',e=>{const b=e.target.closest('.wk');if(b)pick(sel.d,sel.w===b.dataset.w?null:b.dataset.w);});
+$('panel').addEventListener('submit',e=>{e.preventDefault();const t=$('cmdText').value.trim();if(!t)return;const d=dept(sel.d);
+ for(const w of d.workers.filter(x=>!sel.w||x.name===sel.w)){w.log.push([now(),'You: '+t,'me']);if(w.kind==='AI'){w.status='working';w.task=t;w.prog=5;}}
+ if(!sel.w)sel.w=d.workers[0].name;render();});
+$('products').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||b.disabled)return;const p=PRODUCTS[b.dataset.p];p.build=[p.req[1],5];p.req=[p.req[0]-1,'Next most wanted request','picked by the team'];render();});
+$('inbox').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const r=REVIEW.find(x=>x.id==b.dataset.id),w=dept(r.d).workers.find(x=>x.name===r.w);
+ if(b.dataset.a==='open'){pick(r.d,r.w);$('panel').scrollIntoView({behavior:'smooth',block:'nearest'});return;}
+ REVIEW=REVIEW.filter(x=>x!==r);
+ if(b.dataset.a==='ok'){w.status='idle';w.task='Approved: '+r.title;w.log.push([now(),'You approved it','me']);}
+ else{w.status='working';w.prog=40;w.task='Reworking: '+r.title;w.log.push([now(),'You sent it back','me']);}
+ render();});
+render();
+}
+</script></body></html>

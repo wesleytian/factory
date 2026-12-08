@@ -1,0 +1,15 @@
+{
+  "name": "tweets",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=.env slack.mjs",
+    "try": "node cli.mjs",
+    "ideas": "node cli.mjs --ideas"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@slack/bolt": "^5.2.0",
+    "zod": "^4.6.7"
+  }
+}
